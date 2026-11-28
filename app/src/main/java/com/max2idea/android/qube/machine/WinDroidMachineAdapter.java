@@ -21,8 +21,8 @@ public final class WinDroidMachineAdapter {
         machine.setMouse("usb-tablet");
         machine.setNetwork("User");
         machine.setNetworkCard("e1000");
-        machine.setHddImagePath(diskPath);
-        machine.setHddInterface("ide");
+        machine.setHdaImagePath(diskPath);
+        machine.setHdaInterface("ide");
         machine.setCdImagePath(isoPath);
         machine.setCdInterface("ide");
         machine.setEnableCDROM(true);
