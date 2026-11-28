@@ -52,7 +52,7 @@ fun Windroid() {
  var fileSize by remember { mutableStateOf(prefs.getString("windows_iso_size", "") ?: "") }
  var architectureStatus by remember { mutableStateOf("Not checked") }
  val scope = rememberCoroutineScope()
- var notice by remember { mutableStateOf("Choose your Windows 11 ARM64 ISO now or later.") }
+ var notice by remember { mutableStateOf("Choose your Windows 11 x64 ISO now or later.") }
  var tab by remember { mutableStateOf("Home") }
  var keyboardEnabled by remember { mutableStateOf(true) }
  var keyboardExpanded by remember { mutableStateOf(false) }
@@ -94,7 +94,7 @@ fun Windroid() {
    }
    when(tab) {
     "Home" -> LazyColumn(Modifier.weight(1f).padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
-     item { Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B3B5A)),shape=RoundedCornerShape(22.dp)){ Column(Modifier.padding(20.dp)){ Text("YOUR PC. REIMAGINED.",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold); Text("A touchscreen-first Windows ARM64 virtual machine.",color=muted,fontSize=12.sp); Spacer(Modifier.height(12.dp)); Text("GEN-PC KEYBOARD  •  VIRTUAL MOUSE  •  PC SETTINGS",color=blue,fontSize=10.sp) } } }
+     item { Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B3B5A)),shape=RoundedCornerShape(22.dp)){ Column(Modifier.padding(20.dp)){ Text("YOUR PC. REIMAGINED.",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold); Text("A touchscreen-first x64 Windows virtual machine on ARM64 Android.",color=muted,fontSize=12.sp); Spacer(Modifier.height(12.dp)); Text("GEN-PC KEYBOARD  •  VIRTUAL MOUSE  •  PC SETTINGS",color=blue,fontSize=10.sp) } } }
      item { InfoCard("PC POWER", "Prepare the x64 Windows boot files and UEFI settings.") {
       Button(onClick={
        val selected=uri
@@ -103,14 +103,23 @@ fun Windroid() {
         notice="Preparing Windows boot files. Large ISO files may take several minutes to copy."
         scope.launch {
          try {
-          val plan=withContext(Dispatchers.IO) {
+          val memory=when(ram){"1 GB"->1024;"2 GB"->2048;else->1536}
+          val prepared=withContext(Dispatchers.IO) {
            val staged=WindowsBootProfile.stageIso(ctx,selected)
-           val memory=when(ram){"1 GB"->1024;"2 GB"->2048;else->1536}
-           val dimensions=resolution.split("×").map{it.trim().toInt()}
            val disk=WindowsBootProfile.ensureVirtualDisk(ctx,16)
-           WindowsBootProfile.prepare(ctx,staged.absolutePath,memory,dimensions[0],dimensions[1],disk.absolutePath)
+           val dimensions=resolution.split("×").map{it.trim().toInt()}
+           val profile=WindowsBootProfile.prepare(ctx,staged.absolutePath,memory,dimensions[0],dimensions[1],disk.absolutePath)
+           Triple(staged,disk,profile)
           }
-          notice="Boot files ready: x86_64 + UEFI + TCG. Persistent 16 GB virtual disk created. QEMU service and live display are still required before Windows can start."
+          val launch=Intent(ctx,WinDroidQubeActivity::class.java).apply {
+           putExtra(WinDroidQubeActivity.EXTRA_ISO,prepared.first.absolutePath)
+           putExtra(WinDroidQubeActivity.EXTRA_DISK,prepared.second.absolutePath)
+           putExtra(WinDroidQubeActivity.EXTRA_UEFI_CODE,prepared.third.uefiCode.absolutePath)
+           putExtra(WinDroidQubeActivity.EXTRA_UEFI_VARS,prepared.third.uefiVars.absolutePath)
+           putExtra(WinDroidQubeActivity.EXTRA_MEMORY_MB,memory)
+          }
+          ctx.startActivity(launch)
+          notice="Starting the QubeVM x86_64 engine with ARM64 TCG. Watch the VM screen for boot or error messages."
          } catch(error:Exception) {
           notice="Boot preparation failed: ${error.message ?: "unknown error"}"
          }
@@ -121,7 +130,7 @@ fun Windroid() {
       Text(notice,color=Color(0xFFFFD28B),fontSize=11.sp)
      } }
      item { InfoCard("WINDOWS ISO",fileName+(if(fileSize.isNotBlank())"  •  $fileSize" else "")){ Button(onClick={filePicker.launch(arrayOf("application/octet-stream","application/x-iso9660-image","*/*"))},modifier=Modifier.fillMaxWidth()){Text(if(uri==null)"Choose ISO file" else "Change ISO file")} ; Button(onClick={ val selected=uri; if(selected==null) architectureStatus="Choose an ISO first." else { architectureStatus="Scanning ISO boot files…"; scope.launch { architectureStatus=withContext(Dispatchers.IO) { IsoArchitectureDetector.detect(ctx,selected) } } } },modifier=Modifier.fillMaxWidth(),enabled=uri!=null){Text("DETECT ISO ARCHITECTURE")} ; Text("Architecture: $architectureStatus",color=blue,fontSize=12.sp); Text(notice,color=Color(0xFFFFD28B),fontSize=11.sp); Text("Detection checks EFI boot-loader names in the ISO. Unknown means the image needs deeper inspection.",color=muted,fontSize=10.sp) } }
-     item { InfoCard("SYSTEM STATUS","App interface: READY\nISO: "+if(uri==null)"NOT ADDED" else "LINKED"+"\nQEMU engine: NOT INTEGRATED\nWindows VM: NOT STARTED") { } }
+     item { InfoCard("SYSTEM STATUS","App interface: READY\nISO: "+if(uri==null)"NOT ADDED" else "LINKED"+"\nQEMU engine: PACKAGED + QUBEV M RUNTIME\nWindows VM: NOT STARTED") { } }
      item { Text("The mouse, keyboard and settings screens are prepared as UI. They will control Windows after the QEMU input bridge is implemented.",color=muted,fontSize=11.sp) }
     }
     "Controls" -> LazyColumn(Modifier.weight(1f).padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -142,7 +151,7 @@ fun Windroid() {
      item { Toggle("Fit Windows screen to tablet", "Scale guest display to available screen",fit){fit=it} }
      item { Toggle("Touch feedback", "Haptic feedback for touch controls",haptics){haptics=it} }
      item { Toggle("Virtual mouse", "Enable touchpad controls",mouse){mouse=it} }
-     item { InfoCard("ABOUT","WinDroid 11 • UI foundation\nISO picker • Mouse UI • Gen-PC keyboard • Settings\nQEMU engine and Windows boot are not implemented yet."){} }
+     item { InfoCard("ABOUT","WinDroid 11 • UI foundation\nISO picker • Mouse UI • Gen-PC keyboard • Settings\nQubeVM QEMU runtime is integrated; Windows boot still needs device testing."){} }
     }
    }
    Text("WIN DROID 11  •  ANDROID HOST",color=Color(0xFF6F8CA9),fontSize=9.sp,modifier=Modifier.align(Alignment.CenterHorizontally).padding(9.dp))
