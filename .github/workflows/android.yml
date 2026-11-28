@@ -45,11 +45,11 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-          packages: 'platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1'
-      - name: Set up Gradle 8.9
+          packages: 'platforms;android-37 ndk;30.0.16248370 cmake;3.22.1'
+      - name: Set up Gradle 9.8.2
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.8.2'
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
       - name: Verify QEMU engine and x86 UEFI are inside APK
