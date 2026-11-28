@@ -110,7 +110,7 @@ object WindowsBootProfile {
         if (!diskPath.isNullOrBlank()) {
             val disk = File(diskPath)
             require(disk.isFile && disk.canRead()) { "Virtual disk is missing or unreadable." }
-            args.addAll(listOf("-drive", "file=${disk.absolutePath},if=virtio,format=qcow2"))
+            args.addAll(listOf("-drive", "file=${disk.absolutePath},if=virtio,format=raw"))
         }
 
         return Plan(args, romDir, code, vars)
