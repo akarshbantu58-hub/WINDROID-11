@@ -95,7 +95,30 @@ fun Windroid() {
    when(tab) {
     "Home" -> LazyColumn(Modifier.weight(1f).padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
      item { Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B3B5A)),shape=RoundedCornerShape(22.dp)){ Column(Modifier.padding(20.dp)){ Text("YOUR PC. REIMAGINED.",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold); Text("A touchscreen-first Windows ARM64 virtual machine.",color=muted,fontSize=12.sp); Spacer(Modifier.height(12.dp)); Text("GEN-PC KEYBOARD  •  VIRTUAL MOUSE  •  PC SETTINGS",color=blue,fontSize=10.sp) } } }
-     item { InfoCard("PC POWER", "QEMU engine is not packaged in this build yet.") { Button(onClick={notice=if(uri==null) "Choose your Windows ISO first." else "ISO saved: $fileName. QEMU native engine is not yet packaged, so Windows cannot boot in this build."},modifier=Modifier.fillMaxWidth(),enabled=uri!=null){Text("BOOT PC")} ; Text("Boot will activate after QEMU, firmware and the ISO architecture are integrated and tested.",color=muted,fontSize=10.sp) } }
+     item { InfoCard("PC POWER", "Prepare the x64 Windows boot files and UEFI settings.") {
+      Button(onClick={
+       val selected=uri
+       if(selected==null) notice="Choose your Windows ISO first."
+       else {
+        notice="Preparing Windows boot files. Large ISO files may take several minutes to copy."
+        scope.launch {
+         try {
+          val plan=withContext(Dispatchers.IO) {
+           val staged=WindowsBootProfile.stageIso(ctx,selected)
+           val memory=when(ram){"1 GB"->1024;"2 GB"->2048;else->1536}
+           val dimensions=resolution.split("×").map{it.trim().toInt()}
+           WindowsBootProfile.prepare(ctx,staged.absolutePath,memory,dimensions[0],dimensions[1])
+          }
+          notice="Boot profile prepared: x86_64 + UEFI + TCG. ISO and firmware staged. QEMU launch/display connection is still required before Windows can start."
+         } catch(error:Exception) {
+          notice="Boot preparation failed: ${error.message ?: "unknown error"}"
+         }
+        }
+       }
+      },modifier=Modifier.fillMaxWidth(),enabled=uri!=null){Text("PREPARE WINDOWS BOOT")}
+      Text("This prepares the x64 ISO and UEFI/TCG configuration. It does not start Windows yet.",color=muted,fontSize=10.sp)
+      Text(notice,color=Color(0xFFFFD28B),fontSize=11.sp)
+     } }
      item { InfoCard("WINDOWS ISO",fileName+(if(fileSize.isNotBlank())"  •  $fileSize" else "")){ Button(onClick={filePicker.launch(arrayOf("application/octet-stream","application/x-iso9660-image","*/*"))},modifier=Modifier.fillMaxWidth()){Text(if(uri==null)"Choose ISO file" else "Change ISO file")} ; Button(onClick={ val selected=uri; if(selected==null) architectureStatus="Choose an ISO first." else { architectureStatus="Scanning ISO boot files…"; scope.launch { architectureStatus=withContext(Dispatchers.IO) { IsoArchitectureDetector.detect(ctx,selected) } } } },modifier=Modifier.fillMaxWidth(),enabled=uri!=null){Text("DETECT ISO ARCHITECTURE")} ; Text("Architecture: $architectureStatus",color=blue,fontSize=12.sp); Text(notice,color=Color(0xFFFFD28B),fontSize=11.sp); Text("Detection checks EFI boot-loader names in the ISO. Unknown means the image needs deeper inspection.",color=muted,fontSize=10.sp) } }
      item { InfoCard("SYSTEM STATUS","App interface: READY\nISO: "+if(uri==null)"NOT ADDED" else "LINKED"+"\nQEMU engine: NOT INTEGRATED\nWindows VM: NOT STARTED") { } }
      item { Text("The mouse, keyboard and settings screens are prepared as UI. They will control Windows after the QEMU input bridge is implemented.",color=muted,fontSize=11.sp) }
