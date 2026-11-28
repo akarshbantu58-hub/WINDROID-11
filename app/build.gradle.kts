@@ -5,12 +5,12 @@ plugins {
 }
 android {
     namespace = "com.windroid11"
-    compileSdk = 37
+    compileSdk = 36
     ndkVersion = "30.0.16248370"
     defaultConfig {
         applicationId = "com.windroid11"
         minSdk = 30
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 3
         versionName = "0.3.0"
         ndk { abiFilters += listOf("arm64-v8a") }
