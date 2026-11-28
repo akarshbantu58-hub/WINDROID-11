@@ -35,7 +35,8 @@ public final class WinDroidQubeActivity extends QubeActivity {
             return;
         }
         WinDroidMachineAdapter.configure(iso, disk, code, vars, memory);
-        // QubeActivity owns the QGE ActivityResultLauncher and starts the VM service.\n        startVM();
+        // QubeActivity owns the QGE ActivityResultLauncher and starts the VM service.
+        startVM();
     }
 
     @Override
