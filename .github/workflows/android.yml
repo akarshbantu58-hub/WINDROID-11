@@ -4,6 +4,10 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,6 +21,20 @@ jobs:
           test -f third_party/QubeVM/README.developers
           test -f third_party/QubeVM/COPYING
           git -C third_party/QubeVM rev-parse HEAD
+      - name: Download latest successful QubeVM native engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow qemu-engine.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "$RUN_ID" ]; then
+            echo "No successful QubeVM native-engine workflow artifact is available." >&2
+            exit 1
+          fi
+          echo "Using QubeVM native-engine workflow run: $RUN_ID"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name QubeVM-arm64-x86_64-engine --dir /tmp/qubevm-engine
+          test -n "$(find /tmp/qubevm-engine -name libqemu-system-x86_64.so -type f -print -quit)"
+      - name: Package QEMU engine and x86 firmware into Android app
+        run: bash scripts/package-qubevm-engine.sh /tmp/qubevm-engine
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -34,6 +52,16 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
+      - name: Verify QEMU engine and x86 UEFI are inside APK
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -Z1 "$APK" | grep -q 'lib/arm64-v8a/libqemu-system-x86_64.so'
+          unzip -Z1 "$APK" | grep -q 'lib/arm64-v8a/libqube.so'
+          unzip -Z1 "$APK" | grep -q 'assets/roms/QUBE_x86_EFI.fd'
+          unzip -Z1 "$APK" | grep -q 'assets/roms/QUBE_x86_VARS.fd'
+          echo "Verified: x86_64 QEMU shared library and x86 UEFI firmware are packaged."
+          ls -lh "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
