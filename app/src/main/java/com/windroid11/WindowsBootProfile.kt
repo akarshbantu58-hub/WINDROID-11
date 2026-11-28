@@ -65,6 +65,35 @@ object WindowsBootProfile {
         return destination
     }
 
+    fun ensureVirtualDisk(context: Context, capacityGb: Int = 16): File {
+        require(capacityGb in 8..32) { "Virtual disk capacity must be 8–32 GB." }
+        val directory = File(context.filesDir, "virtual-machine").apply { mkdirs() }
+        val disk = File(directory, "windows11-data.img")
+        val targetLength = capacityGb.toLong() * 1024L * 1024L * 1024L
+        if (disk.exists()) {
+            require(disk.isFile && disk.length() == targetLength) {
+                "Existing virtual disk has a different size; it was left unchanged."
+            }
+            return disk
+        }
+        require(StatFs(directory.absolutePath).availableBytes > 256L * 1024L * 1024L) {
+            "Not enough free storage to create the virtual disk."
+        }
+        val temporary = File(directory, "windows11-data.img.partial")
+        try {
+            java.io.RandomAccessFile(temporary, "rw").use { file ->
+                file.setLength(targetLength)
+                file.fd.sync()
+            }
+            require(temporary.length() == targetLength) { "Virtual disk creation was incomplete." }
+            check(temporary.renameTo(disk)) { "Could not finalize the virtual disk." }
+        } catch (error: Exception) {
+            temporary.delete()
+            throw error
+        }
+        return disk
+    }
+
     fun prepare(
         context: Context,
         isoPath: String,
