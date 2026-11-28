@@ -107,9 +107,10 @@ fun Windroid() {
            val staged=WindowsBootProfile.stageIso(ctx,selected)
            val memory=when(ram){"1 GB"->1024;"2 GB"->2048;else->1536}
            val dimensions=resolution.split("×").map{it.trim().toInt()}
-           WindowsBootProfile.prepare(ctx,staged.absolutePath,memory,dimensions[0],dimensions[1])
+           val disk=WindowsBootProfile.ensureVirtualDisk(ctx,16)
+           WindowsBootProfile.prepare(ctx,staged.absolutePath,memory,dimensions[0],dimensions[1],disk.absolutePath)
           }
-          notice="Boot profile prepared: x86_64 + UEFI + TCG. ISO and firmware staged. QEMU launch/display connection is still required before Windows can start."
+          notice="Boot files ready: x86_64 + UEFI + TCG. Persistent 16 GB virtual disk created. QEMU service and live display are still required before Windows can start."
          } catch(error:Exception) {
           notice="Boot preparation failed: ${error.message ?: "unknown error"}"
          }
