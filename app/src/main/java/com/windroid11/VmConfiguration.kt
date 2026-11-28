@@ -1,11 +1,11 @@
 package com.windroid11
 
 /**
- * Configuration model for the future VM backend.
+ * Configuration model for the Windows x86_64 guest on an ARM64 Android host.
  * This does not start a virtual machine or allocate guest RAM yet.
  */
 data class VmConfiguration(
-    val architecture: GuestArchitecture = GuestArchitecture.ARM64,
+    val architecture: GuestArchitecture = GuestArchitecture.X86_64,
     val memoryMb: Int = 1536,
     val displayWidth: Int = 1280,
     val displayHeight: Int = 800,
