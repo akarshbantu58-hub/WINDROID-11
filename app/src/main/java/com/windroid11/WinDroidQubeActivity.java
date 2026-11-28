@@ -6,7 +6,6 @@ import android.os.Bundle;
 import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.QubeActivity;
 import com.max2idea.android.qube.main.QubeApplication;
-import com.max2idea.android.qube.main.QubeQGEActivity;
 import com.max2idea.android.qube.machine.WinDroidMachineAdapter;
 
 /** Loads QubeVM's JNI runtime, configures the x86_64 guest for ARM64 TCG, then opens its display. */
@@ -36,8 +35,7 @@ public final class WinDroidQubeActivity extends QubeActivity {
             return;
         }
         WinDroidMachineAdapter.configure(iso, disk, code, vars, memory);
-        startActivity(new Intent(this, QubeQGEActivity.class));
-        finish();
+        // QubeActivity owns the QGE ActivityResultLauncher and starts the VM service.\n        startVM();
     }
 
     @Override
