@@ -1,6 +1,9 @@
 package com.windroid11
 
 import android.content.Context
+import android.net.Uri
+import android.os.StatFs
+import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileOutputStream
 
@@ -18,6 +21,49 @@ object WindowsBootProfile {
         val uefiCode: File,
         val uefiVars: File
     )
+
+
+    /**
+     * Copies a SAF-selected ISO into app-private storage because the QEMU
+     * native backend consumes filesystem paths, not content:// URIs.
+     */
+    fun stageIso(context: Context, uri: Uri): File {
+        var displayName = "windows11-install.iso"
+        var expectedSize = -1L
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (nameIndex >= 0) displayName = cursor.getString(nameIndex) ?: displayName
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) expectedSize = cursor.getLong(sizeIndex)
+            }
+        }
+        require(displayName.endsWith(".iso", ignoreCase = true)) { "Choose a Windows .iso file." }
+        val destinationDir = File(context.filesDir, "images").apply { mkdirs() }
+        val destination = File(destinationDir, "windows11-install.iso")
+        if (destination.isFile && expectedSize > 0L && destination.length() == expectedSize) return destination
+
+        val needed = if (expectedSize > 0L) expectedSize else 512L * 1024L * 1024L
+        val available = StatFs(destinationDir.absolutePath).availableBytes
+        require(available > needed + 256L * 1024L * 1024L) {
+            "Not enough free storage to copy this ISO safely."
+        }
+
+        val temporary = File(destinationDir, "windows11-install.iso.partial")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(temporary).use { output -> input.copyTo(output, 1024 * 1024) }
+            } ?: throw IllegalStateException("Android could not open the selected ISO.")
+            require(temporary.length() > 0L) { "The selected ISO is empty." }
+            if (expectedSize > 0L) require(temporary.length() == expectedSize) { "ISO copy was incomplete." }
+            if (destination.exists()) destination.delete()
+            check(temporary.renameTo(destination)) { "Could not finalize the ISO copy." }
+        } catch (error: Exception) {
+            temporary.delete()
+            throw error
+        }
+        return destination
+    }
 
     fun prepare(
         context: Context,
