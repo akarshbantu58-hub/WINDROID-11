@@ -34,7 +34,8 @@ public final class WinDroidQubeActivity extends QubeActivity {
         try {
             super.onCreate(savedInstanceState);
         } catch (RuntimeException | LinkageError error) {
-            Log.e(TAG, "QubeVM activity initialization failed", error);\n            CrashReporter.INSTANCE.record(this, "QubeVM activity initialization", error);
+            Log.e(TAG, "QubeVM activity initialization failed", error);
+            CrashReporter.INSTANCE.record(this, "QubeVM activity initialization", error);
             Toast.makeText(this, "QubeVM initialization failed: " +
                     (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()),
                     Toast.LENGTH_LONG).show();
