@@ -34,7 +34,7 @@ public final class WinDroidQubeActivity extends QubeActivity {
         try {
             super.onCreate(savedInstanceState);
         } catch (RuntimeException | LinkageError error) {
-            Log.e(TAG, "QubeVM activity initialization failed", error);
+            Log.e(TAG, "QubeVM activity initialization failed", error);\n            CrashReporter.INSTANCE.record(this, "QubeVM activity initialization", error);
             Toast.makeText(this, "QubeVM initialization failed: " +
                     (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()),
                     Toast.LENGTH_LONG).show();
@@ -62,7 +62,7 @@ public final class WinDroidQubeActivity extends QubeActivity {
             // QubeActivity owns the registered QGE launcher and VM service dispatch.
             startVM();
         } catch (Exception | LinkageError error) {
-            Log.e(TAG, "Unable to initialize Windows VM", error);
+            Log.e(TAG, "Unable to initialize Windows VM", error);\n            CrashReporter.INSTANCE.record(this, "QEMU VM startup", error);
             Toast.makeText(this, "VM startup failed: " +
                     (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()),
                     Toast.LENGTH_LONG).show();
