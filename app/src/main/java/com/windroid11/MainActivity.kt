@@ -122,6 +122,8 @@ fun Windroid() {
           ctx.startActivity(launch)
           notice="Starting the QubeVM x86_64 engine with ARM64 TCG. Watch the VM screen for boot or error messages."
          } catch(error:Exception) {
+          CrashReporter.record(ctx,"Boot preparation",error)
+          savedCrashReport=CrashReporter.read(ctx)
           notice="Boot preparation failed: ${error.message ?: "unknown error"}"
          }
         }
