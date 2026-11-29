@@ -25,3 +25,10 @@ jobs:
           cache-dependency-path: companion/package.json
       - run: npm install
       - run: npm run build
+      - name: Upload production site
+        uses: actions/upload-artifact@v4
+        with:
+          name: windroid-11-companion-dist
+          path: companion/dist/
+          if-no-files-found: error
+          retention-days: 14
