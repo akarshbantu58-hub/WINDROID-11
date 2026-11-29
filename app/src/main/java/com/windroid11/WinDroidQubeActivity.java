@@ -31,7 +31,16 @@ public final class WinDroidQubeActivity extends QubeActivity {
         // QubeActivity loads JNI libraries during onCreate only when this flag is true.
         Config.loadNativeLibsEarly = true;
         Config.loadNativeLibsMainThread = true;
-        super.onCreate(savedInstanceState);
+        try {
+            super.onCreate(savedInstanceState);
+        } catch (RuntimeException | LinkageError error) {
+            Log.e(TAG, "QubeVM activity initialization failed", error);
+            Toast.makeText(this, "QubeVM initialization failed: " +
+                    (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()),
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
 
         Intent source = getIntent();
         String iso = source.getStringExtra(EXTRA_ISO);
