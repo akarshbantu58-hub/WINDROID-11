@@ -48,7 +48,7 @@ jobs:
           packages: 'platforms;android-36 ndk;30.0.16248370 cmake;3.22.1'
       - name: Adapt QubeVM library to installed Android API 36
         run: |
-          sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' third_party/QubeVM/qube-android-lib/build.gradle
+          sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/; s/ndkVersion = rootProject.ext.ndkVersion/ndkVersion = "30.0.16248370"/' third_party/QubeVM/qube-android-lib/build.gradle
       - name: Set up Gradle 9.8.2
         uses: gradle/actions/setup-gradle@v4
         with:
