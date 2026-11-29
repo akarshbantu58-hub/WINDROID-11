@@ -5,7 +5,7 @@
         android:allowBackup="true"
         android:label="WinDroid 11"
         android:supportsRtl="true">
-        <activity android:name=".WinDroidQubeActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".WinDroidQubeActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/AppTheme.NoActionBar" />
         <activity android:name="com.max2idea.android.qube.main.QubeQGEActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
