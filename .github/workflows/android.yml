@@ -53,10 +53,34 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.2'
-      - name: Configure QubeVM touch-first pointer and QEMU version resources
+      - name: Patch QubeVM null-machine menu crash and touch-first pointer
         run: |
-          # The packaged native engine is QEMU 11.1.3. Generate the matching Android raw resources.
-          sed -i 's/public static MouseMode mouseMode = MouseMode.Trackpad;/public static MouseMode mouseMode = MouseMode.TOUCHSCREEN;/' third_party/QubeVM/qube-android-lib/src/main/java/com/max2idea/android/qube/main/QubeQGEActivity.java
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("third_party/QubeVM/qube-android-lib/src/main/java/com/max2idea/android/qube/main/QubeQGEActivity.java")
+          s = p.read_text()
+          old = """        if (MachineController.getInstance().getMachine().getSoundCard() == null) {
+              menu.removeItem(menu.findItem(R.id.itemVolume).getItemId());
+              maxMenuItemsShown--;
+          }"""
+          new = """        Machine currentMachine = MachineController.getInstance().getMachine();
+          MenuItem volumeItem = menu.findItem(R.id.itemVolume);
+          // The controller can temporarily have no selected machine after a guest shutdown.
+          // Do not dereference null while Android rebuilds the display activity menu.
+          if (volumeItem != null && (currentMachine == null || currentMachine.getSoundCard() == null)) {
+              menu.removeItem(volumeItem.getItemId());
+              maxMenuItemsShown--;
+          }"""
+          if old not in s:
+              raise SystemExit("Expected QubeQGEActivity sound-card menu block not found; refusing unsafe patch")
+          s = s.replace(old, new, 1)
+          old_mouse = "public static MouseMode mouseMode = MouseMode.Trackpad;"
+          s = s.replace(old_mouse, "public static MouseMode mouseMode = MouseMode.TOUCHSCREEN;", 1)
+          if "public static MouseMode mouseMode = MouseMode.TOUCHSCREEN;" not in s:
+              raise SystemExit("Touchscreen mouse mode patch did not apply")
+          p.write_text(s)
+          PY
+          grep -n -A8 'currentMachine = MachineController' third_party/QubeVM/qube-android-lib/src/main/java/com/max2idea/android/qube/main/QubeQGEActivity.java
           grep -q 'MouseMode.TOUCHSCREEN' third_party/QubeVM/qube-android-lib/src/main/java/com/max2idea/android/qube/main/QubeQGEActivity.java
       - name: Build debug APK
         run: gradle -PqemuVersion=11.1.3 assembleDebug --stacktrace
