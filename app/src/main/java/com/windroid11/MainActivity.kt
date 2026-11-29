@@ -52,7 +52,8 @@ fun Windroid() {
  var fileSize by remember { mutableStateOf(prefs.getString("windows_iso_size", "") ?: "") }
  var architectureStatus by remember { mutableStateOf("Not checked") }
  val scope = rememberCoroutineScope()
- var notice by remember { mutableStateOf("Choose your Windows 11 x64 ISO now or later.") }\n var savedCrashReport by remember { mutableStateOf(CrashReporter.read(ctx)) }
+ var notice by remember { mutableStateOf("Choose your Windows 11 x64 ISO now or later.") }
+ var savedCrashReport by remember { mutableStateOf(CrashReporter.read(ctx)) }
  var tab by remember { mutableStateOf("Home") }
  var keyboardEnabled by remember { mutableStateOf(true) }
  var keyboardExpanded by remember { mutableStateOf(false) }
@@ -130,7 +131,16 @@ fun Windroid() {
       Text(notice,color=Color(0xFFFFD28B),fontSize=11.sp)
      } }
      item { InfoCard("WINDOWS ISO",fileName+(if(fileSize.isNotBlank())"  •  $fileSize" else "")){ Button(onClick={filePicker.launch(arrayOf("application/octet-stream","application/x-iso9660-image","*/*"))},modifier=Modifier.fillMaxWidth()){Text(if(uri==null)"Choose ISO file" else "Change ISO file")} ; Button(onClick={ val selected=uri; if(selected==null) architectureStatus="Choose an ISO first." else { architectureStatus="Scanning ISO boot files…"; scope.launch { architectureStatus=withContext(Dispatchers.IO) { IsoArchitectureDetector.detect(ctx,selected) } } } },modifier=Modifier.fillMaxWidth(),enabled=uri!=null){Text("DETECT ISO ARCHITECTURE")} ; Text("Architecture: $architectureStatus",color=blue,fontSize=12.sp); Text(notice,color=Color(0xFFFFD28B),fontSize=11.sp); Text("Detection checks EFI boot-loader names in the ISO. Unknown means the image needs deeper inspection.",color=muted,fontSize=10.sp) } }
-     item { InfoCard("SYSTEM STATUS","App interface: READY\nISO: "+if(uri==null)"NOT ADDED" else "LINKED"+"\nQEMU engine: PACKAGED + QUBEV M RUNTIME\nWindows VM: NOT STARTED") { } }
+     item { InfoCard("SYSTEM STATUS","App interface: READY\\nISO: "+if(uri==null)"NOT ADDED" else "LINKED"+"\\nQEMU engine: PACKAGED + QUBEV M RUNTIME\\nWindows VM: NOT STARTED") {
+      Text(if(savedCrashReport.isNullOrBlank()) "Crash report: No saved crash report." else "Crash report: Saved and ready to copy.", color=if(savedCrashReport.isNullOrBlank())muted else Color(0xFFFFD28B),fontSize=11.sp)
+      Button(onClick={
+       savedCrashReport=CrashReporter.read(ctx)
+       if(CrashReporter.copyLatest(ctx)) android.widget.Toast.makeText(ctx,"Crash report copied. Paste it into this chat.",android.widget.Toast.LENGTH_LONG).show()
+       else android.widget.Toast.makeText(ctx,"No crash report saved yet.",android.widget.Toast.LENGTH_SHORT).show()
+      },modifier=Modifier.fillMaxWidth(),enabled=!savedCrashReport.isNullOrBlank()){Text("COPY CRASH REPORT")}
+      OutlinedButton(onClick={savedCrashReport=CrashReporter.read(ctx)},modifier=Modifier.fillMaxWidth()){Text("REFRESH CRASH REPORT")}
+      if(!savedCrashReport.isNullOrBlank()) OutlinedButton(onClick={CrashReporter.clear(ctx);savedCrashReport=null},modifier=Modifier.fillMaxWidth()){Text("CLEAR SAVED REPORT")}
+     } }
      item { Text("The mouse, keyboard and settings screens are prepared as UI. They will control Windows after the QEMU input bridge is implemented.",color=muted,fontSize=11.sp) }
     }
     "Controls" -> LazyColumn(Modifier.weight(1f).padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
