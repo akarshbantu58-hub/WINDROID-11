@@ -40,7 +40,7 @@ private val blue = Color(0xFF65B9FF)
 private val muted = Color(0xFFA8BCD2)
 
 class MainActivity : ComponentActivity() {
- override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { Windroid() } }
+ override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); CrashReporter.install(this); setContent { Windroid() } }
 }
 
 @Composable
@@ -52,7 +52,7 @@ fun Windroid() {
  var fileSize by remember { mutableStateOf(prefs.getString("windows_iso_size", "") ?: "") }
  var architectureStatus by remember { mutableStateOf("Not checked") }
  val scope = rememberCoroutineScope()
- var notice by remember { mutableStateOf("Choose your Windows 11 x64 ISO now or later.") }
+ var notice by remember { mutableStateOf("Choose your Windows 11 x64 ISO now or later.") }\n var savedCrashReport by remember { mutableStateOf(CrashReporter.read(ctx)) }
  var tab by remember { mutableStateOf("Home") }
  var keyboardEnabled by remember { mutableStateOf(true) }
  var keyboardExpanded by remember { mutableStateOf(false) }
